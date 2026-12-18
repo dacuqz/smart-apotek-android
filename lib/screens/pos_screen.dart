@@ -66,6 +66,14 @@ class _PosScreenState extends State<PosScreen> {
   final _searchCtrl = TextEditingController();
   final _paidCtrl = TextEditingController();
   final _notesCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    _paidCtrl.dispose();
+    _notesCtrl.dispose();
+    super.dispose();
+  }
   final _picker = ImagePicker();
 
   String _patientType = 'Pasien Umum';
@@ -145,8 +153,8 @@ class _PosScreenState extends State<PosScreen> {
     try {
       final picked = await _picker.pickImage(
         source: source,
-        imageQuality: 75,
-        maxWidth: 1600,
+        imageQuality: 65,
+        maxWidth: 1200,
       );
       if (picked != null) {
         setState(() => _prescriptionFile = File(picked.path));
@@ -683,6 +691,7 @@ class _PosScreenState extends State<PosScreen> {
                     borderRadius: BorderRadius.circular(10),
                     child: Image.file(
                       _prescriptionFile!,
+                      cacheWidth: 600,
                       height: 150,
                       width: double.infinity,
                       fit: BoxFit.cover,
