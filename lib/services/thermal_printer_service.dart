@@ -77,7 +77,7 @@ class ThermalPrinterService {
           return AlertDialog(
             title: const Row(
               children: [
-                Icon(Icons.print_rounded, color: Color(0xFF0F766E)),
+                Icon(Icons.print_rounded, color: Color(0xFF006CB5)),
                 SizedBox(width: 8),
                 Text('Printer Thermal Bluetooth', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               ],
@@ -127,7 +127,7 @@ class ThermalPrinterService {
                           contentPadding: EdgeInsets.zero,
                           leading: Icon(
                             selected ? Icons.check_circle : Icons.bluetooth,
-                            color: selected ? const Color(0xFF059669) : Colors.blueGrey,
+                            color: selected ? const Color(0xFF006CB5) : Colors.blueGrey,
                           ),
                           title: Text(d.name.isNotEmpty ? d.name : 'Printer Bluetooth', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                           subtitle: Text(d.macAdress, style: const TextStyle(fontSize: 11)),

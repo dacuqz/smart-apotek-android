@@ -299,7 +299,7 @@ class _PosScreenState extends State<PosScreen> {
       builder: (ctx) => AlertDialog(
         title: Row(
           children: [
-            const Icon(Icons.check_circle, color: Color(0xFF059669)),
+            const Icon(Icons.check_circle, color: Color(0xFF006CB5)),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -321,7 +321,7 @@ class _PosScreenState extends State<PosScreen> {
                 if (receipt['has_prescription'] == true)
                   const Padding(
                     padding: EdgeInsets.only(top: 4),
-                    child: Text('Foto Resep: Tersimpan di server', style: TextStyle(fontSize: 11, color: Color(0xFF0F766E), fontWeight: FontWeight.bold)),
+                    child: Text('Foto Resep: Tersimpan di server', style: TextStyle(fontSize: 11, color: Color(0xFF006CB5), fontWeight: FontWeight.bold)),
                   ),
                 const Divider(height: 18),
                 ...items.map((it) => Padding(
@@ -344,7 +344,7 @@ class _PosScreenState extends State<PosScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const Text('TOTAL', style: TextStyle(fontWeight: FontWeight.bold)),
-                    Text(formatRp(receipt['total_amount']), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF0F766E))),
+                    Text(formatRp(receipt['total_amount']), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF006CB5))),
                   ],
                 ),
                 if (receipt['billing_target'] == 'cash') ...[
@@ -360,7 +360,7 @@ class _PosScreenState extends State<PosScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       const Text('Kembalian', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                      Text(formatRp(receipt['change_amount']), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF059669))),
+                      Text(formatRp(receipt['change_amount']), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF006CB5))),
                     ],
                   ),
                 ] else ...[
@@ -400,7 +400,7 @@ class _PosScreenState extends State<PosScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(msg),
-        backgroundColor: isError ? Colors.red.shade700 : const Color(0xFF0F766E),
+        backgroundColor: isError ? const Color(0xFFE31E24) : const Color(0xFF006CB5),
       ),
     );
   }
@@ -485,8 +485,8 @@ class _PosScreenState extends State<PosScreen> {
                               mainAxisAlignment: MainAxisAlignment.center,
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
-                                Text(formatRp(d['sell_price']), style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF0F766E))),
-                                const Text('+ Tambah', style: TextStyle(fontSize: 11, color: Colors.teal)),
+                                Text(formatRp(d['sell_price']), style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF006CB5))),
+                                const Text('+ Tambah', style: TextStyle(fontSize: 11, color: Color(0xFF006CB5))),
                               ],
                             ),
                             onTap: () => _addToCart(d),
@@ -596,7 +596,7 @@ class _PosScreenState extends State<PosScreen> {
                           const SizedBox(height: 2),
                           Row(
                             children: [
-                              Text('${formatRp(item.activePrice)} / ${item.drug['unit']}', style: const TextStyle(fontSize: 12, color: Color(0xFF0F766E))),
+                              Text('${formatRp(item.activePrice)} / ${item.drug['unit']}', style: const TextStyle(fontSize: 12, color: Color(0xFF006CB5))),
                               if (item.activeTierLabel != null) ...[
                                 const SizedBox(width: 6),
                                 Container(
@@ -717,7 +717,7 @@ class _PosScreenState extends State<PosScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const Text('TOTAL TAGIHAN', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                    Text(formatRp(_grandTotal), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 22, color: Color(0xFF0F766E))),
+                    Text(formatRp(_grandTotal), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 22, color: Color(0xFF006CB5))),
                   ],
                 ),
                 if (_isCashSale) ...[
@@ -759,7 +759,7 @@ class _PosScreenState extends State<PosScreen> {
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 16,
-                            color: change >= 0 ? Colors.green.shade700 : Colors.red.shade700,
+                            color: change >= 0 ? const Color(0xFF006CB5) : const Color(0xFFE31E24),
                           ),
                         ),
                       ],
