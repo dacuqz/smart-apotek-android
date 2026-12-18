@@ -11,6 +11,7 @@ import 'screens/master_drugs_screen.dart';
 import 'screens/stock_card_screen.dart';
 import 'screens/patients_screen.dart';
 import 'screens/purchase_orders_screen.dart';
+import 'services/app_update_service.dart';
 
 const String kApiBaseUrl = 'https://apotek.maranatha.my.id/api';
 
@@ -24,7 +25,7 @@ class ApotekApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Apotek Maranatha',
+      title: 'Maranatha POS',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
@@ -359,6 +360,14 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int _selectedIndex = 0;
 
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      AppUpdateService.checkUpdate(context, silent: true);
+    });
+  }
+
   bool _canAccess(List<String> keys) {
     if (widget.userRole.toLowerCase() == 'admin' || widget.permissions.isEmpty) return true;
     return widget.permissions.any((p) => keys.any((k) => p.toLowerCase().contains(k)));
@@ -391,6 +400,11 @@ class _MainShellState extends State<MainShell> {
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: 'Cek Update Aplikasi',
+            icon: const Icon(Icons.system_update_rounded),
+            onPressed: () => AppUpdateService.checkUpdate(context),
+          ),
           IconButton(
             tooltip: 'Printer Bluetooth',
             icon: const Icon(Icons.print_rounded),
