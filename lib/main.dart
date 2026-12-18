@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:image_picker/image_picker.dart';
 import 'services/thermal_printer_service.dart';
 import 'screens/pos_screen.dart';
 import 'screens/sales_report_screen.dart';
@@ -15,6 +16,62 @@ import 'screens/ai_assistant_screen.dart';
 import 'services/app_update_service.dart';
 
 const String kApiBaseUrl = 'https://apotek.maranatha.my.id/api';
+const String kFallbackLogoAsset = 'assets/images/logo_maranatha.png';
+
+/// Cache-busting timestamp so logo updates are picked up immediately.
+final int _logoCacheBust = DateTime.now().millisecondsSinceEpoch;
+
+/// Fetches the public app logo URL from the server. Returns null on failure.
+Future<String?> fetchAppLogoUrl() async {
+  try {
+    final res = await http.get(Uri.parse('$kApiBaseUrl/app-logo'));
+    if (res.statusCode == 200) {
+      final data = jsonDecode(res.body) as Map<String, dynamic>;
+      final url = data['logo_url']?.toString();
+      if (url != null && url.isNotEmpty) {
+        final sep = url.contains('?') ? '&' : '?';
+        return '$url${sep}v=$_logoCacheBust';
+      }
+    }
+  } catch (_) {}
+  return null;
+}
+
+/// Reusable logo widget with network image + asset fallback.
+class AppLogo extends StatelessWidget {
+  final double size;
+  const AppLogo({super.key, this.size = 64});
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<String?>(
+      future: fetchAppLogoUrl(),
+      builder: (context, snap) {
+        final url = snap.data;
+        if (url != null && url.isNotEmpty) {
+          return Image.network(
+            url,
+            width: size,
+            height: size,
+            fit: BoxFit.contain,
+            errorBuilder: (_, __, ___) => Image.asset(
+              kFallbackLogoAsset,
+              width: size,
+              height: size,
+              fit: BoxFit.contain,
+            ),
+          );
+        }
+        return Image.asset(
+          kFallbackLogoAsset,
+          width: size,
+          height: size,
+          fit: BoxFit.contain,
+        );
+      },
+    );
+  }
+}
 
 void main() {
   runApp(const ApotekApp());
@@ -120,6 +177,7 @@ class _AuthGateState extends State<AuthGate> {
   String _userName = '';
   String _userRole = '';
   String _pharmacyName = 'Apotek Maranatha';
+  String _avatarUrl = '';
   List<String> _permissions = [];
 
   @override
@@ -141,6 +199,7 @@ class _AuthGateState extends State<AuthGate> {
             _userName = u['name'] ?? '';
             _userRole = u['role'] ?? '';
             _pharmacyName = u['pharmacy_name'] ?? 'Apotek Maranatha';
+            _avatarUrl = (u['avatar_url'] ?? '').toString();
             _permissions = List<String>.from(u['permissions'] ?? []);
             _loading = false;
           });
@@ -163,8 +222,13 @@ class _AuthGateState extends State<AuthGate> {
       _userName = user['name'] ?? '';
       _userRole = user['role'] ?? '';
       _pharmacyName = user['pharmacy_name'] ?? 'Apotek Maranatha';
+      _avatarUrl = (user['avatar_url'] ?? '').toString();
       _permissions = List<String>.from(user['permissions'] ?? []);
     });
+  }
+
+  void _onAvatarUpdated(String newUrl) {
+    setState(() => _avatarUrl = newUrl);
   }
 
   Future<void> _logout() async {
@@ -190,8 +254,10 @@ class _AuthGateState extends State<AuthGate> {
       userName: _userName,
       userRole: _userRole,
       pharmacyName: _pharmacyName,
+      avatarUrl: _avatarUrl,
       permissions: _permissions,
       onLogout: _logout,
+      onAvatarUpdated: _onAvatarUpdated,
     );
   }
 }
@@ -259,7 +325,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         color: const Color(0xFFCCFBF1),
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      child: const Icon(Icons.local_pharmacy_rounded, size: 44, color: Color(0xFF0F766E)),
+                      child: const AppLogo(size: 56),
                     ),
                     const SizedBox(height: 16),
                     const Text(
@@ -342,16 +408,20 @@ class MainShell extends StatefulWidget {
   final String userName;
   final String userRole;
   final String pharmacyName;
+  final String avatarUrl;
   final List<String> permissions;
   final VoidCallback onLogout;
+  final ValueChanged<String> onAvatarUpdated;
 
   const MainShell({
     super.key,
     required this.userName,
     required this.userRole,
     required this.pharmacyName,
+    required this.avatarUrl,
     required this.permissions,
     required this.onLogout,
+    required this.onAvatarUpdated,
   });
 
   @override
@@ -364,6 +434,147 @@ class _MainShellState extends State<MainShell> {
   // Posisi floating MIRA (relatif terhadap pojok kanan bawah body)
   Offset _miraOffset = const Offset(16, 16);
   bool _miraDragging = false;
+
+  late String _avatarUrl = widget.avatarUrl;
+  bool _uploadingAvatar = false;
+
+  @override
+  void didUpdateWidget(covariant MainShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.avatarUrl != widget.avatarUrl) {
+      _avatarUrl = widget.avatarUrl;
+    }
+  }
+
+  String _initials(String name) {
+    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    if (parts.isEmpty) return '?';
+    if (parts.length == 1) return parts.first.substring(0, 1).toUpperCase();
+    return (parts.first.substring(0, 1) + parts.last.substring(0, 1)).toUpperCase();
+  }
+
+  Future<void> _pickAndUploadAvatar() async {
+    if (_uploadingAvatar) return;
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera_rounded),
+              title: const Text('Ambil dari Kamera'),
+              onTap: () => Navigator.pop(ctx, ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_rounded),
+              title: const Text('Pilih dari Galeri'),
+              onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null) return;
+
+    final picker = ImagePicker();
+    final picked = await picker.pickImage(
+      source: source,
+      imageQuality: 75,
+      maxWidth: 800,
+    );
+    if (picked == null) return;
+
+    setState(() => _uploadingAvatar = true);
+    try {
+      final res = await ApiClient.postMultipart(
+        '/me/avatar',
+        {},
+        fileField: 'avatar',
+        file: File(picked.path),
+      );
+      if (res['success'] == true) {
+        final newUrl = (res['avatar_url'] ?? '').toString();
+        if (newUrl.isNotEmpty) {
+          setState(() => _avatarUrl = newUrl);
+          widget.onAvatarUpdated(newUrl);
+        }
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Foto profil berhasil diperbarui.')),
+          );
+        }
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(res['message'] ?? 'Gagal mengunggah foto profil.')),
+          );
+        }
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Kesalahan jaringan saat mengunggah foto.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _uploadingAvatar = false);
+    }
+  }
+
+  Widget _buildAvatar({double radius = 28}) {
+    final hasPhoto = _avatarUrl.isNotEmpty;
+    return GestureDetector(
+      onTap: _pickAndUploadAvatar,
+      child: Stack(
+        children: [
+          CircleAvatar(
+            radius: radius,
+            backgroundColor: Colors.white24,
+            backgroundImage: hasPhoto ? NetworkImage(_avatarUrl) : null,
+            child: hasPhoto
+                ? null
+                : Text(
+                    _initials(widget.userName),
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: radius * 0.7,
+                    ),
+                  ),
+          ),
+          if (_uploadingAvatar)
+            Positioned.fill(
+              child: Container(
+                decoration: const BoxDecoration(
+                  color: Colors.black38,
+                  shape: BoxShape.circle,
+                ),
+                child: const Center(
+                  child: SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  ),
+                ),
+              ),
+            ),
+          Positioned(
+            right: 0,
+            bottom: 0,
+            child: Container(
+              padding: const EdgeInsets.all(3),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.camera_alt_rounded, size: 12, color: Color(0xFF0F766E)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   bool get _isOnMiraTab => _menus[_selectedIndex].page is AiAssistantScreen;
 
@@ -480,9 +691,43 @@ class _MainShellState extends State<MainShell> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(widget.pharmacyName, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
-                          const SizedBox(height: 4),
-                          Text('${widget.userName} (${widget.userRole.toUpperCase()})', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(6),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: const AppLogo(size: 32),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  widget.pharmacyName,
+                                  style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+                          Row(
+                            children: [
+                              _buildAvatar(radius: 26),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(widget.userName, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold)),
+                                    const SizedBox(height: 2),
+                                    Text(widget.userRole.toUpperCase(), style: const TextStyle(color: Colors.white70, fontSize: 11)),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         ],
                       ),
                     ),
