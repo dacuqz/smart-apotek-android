@@ -11,6 +11,7 @@ import 'screens/master_drugs_screen.dart';
 import 'screens/stock_card_screen.dart';
 import 'screens/patients_screen.dart';
 import 'screens/purchase_orders_screen.dart';
+import 'screens/ai_assistant_screen.dart';
 import 'services/app_update_service.dart';
 
 const String kApiBaseUrl = 'https://apotek.maranatha.my.id/api';
@@ -382,6 +383,7 @@ class _MainShellState extends State<MainShell> {
       if (_canAccess(['drug', 'stock'])) const _MenuItem('Kartu Stok', Icons.inventory_2_outlined, StockCardScreen()),
       if (_canAccess(['patient'])) const _MenuItem('Data Pasien', Icons.people_outline_rounded, PatientsScreen()),
       if (_canAccess(['purchase', 'po'])) const _MenuItem('Pemesanan', Icons.local_shipping_outlined, PurchaseOrdersScreen()),
+      const _MenuItem('MIRA AI', Icons.smart_toy_rounded, AiAssistantScreen()),
     ];
     return all.isNotEmpty ? all : const [_MenuItem('Stock Opname', Icons.qr_code_scanner_rounded, StockOpnameScreen())];
   })();
@@ -400,6 +402,14 @@ class _MainShellState extends State<MainShell> {
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: 'MIRA AI Assistant',
+            icon: const Icon(Icons.smart_toy_rounded),
+            onPressed: () {
+              final idx = _menus.indexWhere((m) => m.page is AiAssistantScreen);
+              if (idx >= 0) setState(() => _selectedIndex = idx);
+            },
+          ),
           IconButton(
             tooltip: 'Cek Update Aplikasi',
             icon: const Icon(Icons.system_update_rounded),
