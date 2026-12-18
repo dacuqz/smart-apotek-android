@@ -361,6 +361,46 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int _selectedIndex = 0;
 
+  // Posisi floating MIRA (relatif terhadap pojok kanan bawah body)
+  Offset _miraOffset = const Offset(16, 16);
+  bool _miraDragging = false;
+
+  bool get _isOnMiraTab => _menus[_selectedIndex].page is AiAssistantScreen;
+
+  void _openMiraSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        final h = MediaQuery.of(ctx).size.height * 0.85;
+        return SizedBox(
+          height: h,
+          child: ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+            child: Material(
+              color: const Color(0xFFF1F5F9),
+              child: Column(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 5,
+                    margin: const EdgeInsets.symmetric(vertical: 8),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade400,
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                  const Expanded(child: AiAssistantScreen()),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -467,23 +507,67 @@ class _MainShellState extends State<MainShell> {
                 ),
               ),
             ),
-      body: isTablet
-          ? Row(
-              children: [
-                NavigationRail(
-                  selectedIndex: _selectedIndex,
-                  onDestinationSelected: (i) => setState(() => _selectedIndex = i),
-                  labelType: NavigationRailLabelType.all,
-                  backgroundColor: Colors.white,
-                  destinations: _menus
-                      .map((m) => NavigationRailDestination(icon: Icon(m.icon), label: Text(m.label)))
-                      .toList(),
+      body: Stack(
+        children: [
+          isTablet
+              ? Row(
+                  children: [
+                    NavigationRail(
+                      selectedIndex: _selectedIndex,
+                      onDestinationSelected: (i) => setState(() => _selectedIndex = i),
+                      labelType: NavigationRailLabelType.all,
+                      backgroundColor: Colors.white,
+                      destinations: _menus
+                          .map((m) => NavigationRailDestination(icon: Icon(m.icon), label: Text(m.label)))
+                          .toList(),
+                    ),
+                    const VerticalDivider(width: 1),
+                    Expanded(child: _menus[_selectedIndex].page),
+                  ],
+                )
+              : _menus[_selectedIndex].page,
+          if (!_isOnMiraTab)
+            Positioned(
+              right: _miraOffset.dx,
+              bottom: _miraOffset.dy,
+              child: GestureDetector(
+                onTap: _openMiraSheet,
+                onPanStart: (_) => setState(() => _miraDragging = true),
+                onPanEnd: (_) => setState(() => _miraDragging = false),
+                onPanUpdate: (details) {
+                  final size = MediaQuery.of(context).size;
+                  final newDx = (_miraOffset.dx - details.delta.dx).clamp(0.0, size.width - 64.0);
+                  final newDy = (_miraOffset.dy - details.delta.dy).clamp(0.0, size.height - 64.0);
+                  setState(() => _miraOffset = Offset(newDx, newDy));
+                },
+                child: AnimatedScale(
+                  scale: _miraDragging ? 1.1 : 1.0,
+                  duration: const Duration(milliseconds: 120),
+                  child: Container(
+                    width: 64,
+                    height: 64,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.18),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Image.asset(
+                      'assets/images/mira_idle.png',
+                      width: 64,
+                      height: 64,
+                      fit: BoxFit.contain,
+                    ),
+                  ),
                 ),
-                const VerticalDivider(width: 1),
-                Expanded(child: _menus[_selectedIndex].page),
-              ],
-            )
-          : _menus[_selectedIndex].page,
+              ),
+            ),
+        ],
+      ),
       bottomNavigationBar: (isTablet || _menus.length < 2)
           ? null
           : NavigationBar(
