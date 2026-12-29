@@ -10,6 +10,12 @@ class StockCardScreen extends StatefulWidget {
 
 class _StockCardScreenState extends State<StockCardScreen> {
   final _searchCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
   DateTime _fromDate = DateTime.now().subtract(const Duration(days: 28));
   DateTime _toDate = DateTime.now();
   bool _loading = true;

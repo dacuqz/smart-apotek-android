@@ -11,6 +11,10 @@ class MasterDrugsScreen extends StatefulWidget {
 
 class _MasterDrugsScreenState extends State<MasterDrugsScreen> {
   final _searchCtrl = TextEditingController();
+  final _scrollCtrl = ScrollController();
+  int _page = 1;
+  bool _hasMore = true;
+  bool _loadingMore = false;
   String _channel = '';
   String _category = '';
   String _supplierId = '';
@@ -25,7 +29,24 @@ class _MasterDrugsScreenState extends State<MasterDrugsScreen> {
   @override
   void initState() {
     super.initState();
+    _scrollCtrl.addListener(_onScroll);
     _loadMetaAndDrugs();
+  }
+
+  void _onScroll() {
+    if (_scrollCtrl.position.pixels >= _scrollCtrl.position.maxScrollExtent - 300 &&
+        !_loading &&
+        !_loadingMore &&
+        _hasMore) {
+      _loadDrugs(loadMore: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollCtrl.dispose();
+    _searchCtrl.dispose();
+    super.dispose();
   }
 
   Future<void> _loadMetaAndDrugs() async {
@@ -42,24 +63,47 @@ class _MasterDrugsScreenState extends State<MasterDrugsScreen> {
     await _loadDrugs();
   }
 
-  Future<void> _loadDrugs() async {
-    setState(() => _loading = true);
+  Future<void> _loadDrugs({bool loadMore = false}) async {
+    if (loadMore) {
+      if (_loadingMore || !_hasMore) return;
+      setState(() => _loadingMore = true);
+    } else {
+      setState(() {
+        _loading = true;
+        _page = 1;
+        _hasMore = true;
+      });
+    }
     try {
+      final nextPage = loadMore ? _page + 1 : 1;
       final q = Uri.encodeQueryComponent(_searchCtrl.text.trim());
       final cat = Uri.encodeQueryComponent(_category);
       final res = await ApiClient.get(
-        '/drugs?search=$q&channel=$_channel&category=$cat&supplier_id=$_supplierId',
+        '/drugs?search=$q&channel=$_channel&category=$cat&supplier_id=$_supplierId&page=$nextPage&per_page=50',
       );
       if (res['success'] == true) {
+        final list = res['data'] as List<dynamic>;
+        final pag = res['pagination'] as Map<String, dynamic>?;
         setState(() {
-          _drugs = res['data'] as List<dynamic>;
+          if (loadMore) {
+            _drugs.addAll(list);
+          } else {
+            _drugs = list;
+          }
+          _page = nextPage;
+          _hasMore = pag != null ? (pag['has_more'] == true) : false;
           _summary = (res['summary'] as Map<String, dynamic>?) ?? {};
         });
       }
     } catch (_) {
       _snack('Gagal memuat master obat.', err: true);
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _loadingMore = false;
+        });
+      }
     }
   }
 
@@ -431,6 +475,7 @@ class _MasterDrugsScreenState extends State<MasterDrugsScreen> {
                   : _drugs.isEmpty
                       ? const Center(child: Text('Data obat tidak ditemukan.'))
                       : ListView.separated(
+                          controller: _scrollCtrl,
                           padding: const EdgeInsets.fromLTRB(12, 0, 12, 80),
                           itemCount: _drugs.length,
                           separatorBuilder: (_, __) => const SizedBox(height: 8),
@@ -443,7 +488,7 @@ class _MasterDrugsScreenState extends State<MasterDrugsScreen> {
                               child: ExpansionTile(
                                 title: Text(d['name'] ?? '-', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                                 subtitle: Text(
-                                  '${d['barcode']} • ${d['category']} • ${d['stock_channel'] == 'prb' ? 'PRB' : 'Umum'}\nJual: ${formatRp(d['sell_price'])} / ${d['unit']} • Stok: ${d['total_stock']}',
+                                  '${(d['maker'] ?? '').toString().isNotEmpty ? 'Maker: ${d['maker']} • ' : ''}${(d['dosage_form'] ?? '').toString().isNotEmpty ? '${d['dosage_form']} • ' : ''}${(d['drug_class'] ?? '').toString().isNotEmpty ? '${d['drug_class']} • ' : ''}${d['category']}\nJual: ${formatRp(d['sell_price'])} / ${d['unit']} • Stok: ${d['total_stock']} (Umum: ${d['general_stock'] ?? d['total_stock']} | PRB: ${d['prb_stock'] ?? 0})',
                                   style: const TextStyle(fontSize: 12),
                                 ),
                                 children: [
