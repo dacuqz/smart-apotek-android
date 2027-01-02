@@ -24,6 +24,9 @@ class _MasterDrugsScreenState extends State<MasterDrugsScreen> {
   Map<String, dynamic> _summary = {};
   List<String> _categories = [];
   List<String> _units = [];
+  List<String> _makers = [];
+  List<String> _dosageForms = [];
+  List<String> _drugClasses = [];
   List<dynamic> _suppliers = [];
 
   @override
@@ -56,6 +59,9 @@ class _MasterDrugsScreenState extends State<MasterDrugsScreen> {
         setState(() {
           _categories = List<String>.from(meta['categories'] ?? []);
           _units = List<String>.from(meta['units'] ?? []);
+          _makers = List<String>.from(meta['makers'] ?? []);
+          _dosageForms = List<String>.from(meta['dosage_forms'] ?? []);
+          _drugClasses = List<String>.from(meta['drug_classes'] ?? []);
           _suppliers = (meta['suppliers'] as List<dynamic>? ?? []);
         });
       }
@@ -124,91 +130,200 @@ class _MasterDrugsScreenState extends State<MasterDrugsScreen> {
     );
   }
 
-  Future<void> _showAddDrugDialog() async {
-    final nameCtrl = TextEditingController();
-    final barcodeCtrl = TextEditingController();
-    final buyCtrl = TextEditingController(text: '0');
-    final sellCtrl = TextEditingController();
-    String channel = 'general';
-    String category = _categories.isNotEmpty ? _categories.first : 'Umum';
-    String unit = _units.isNotEmpty ? _units.first : 'Pcs';
+  Future<void> _showDrugFormDialog({Map<String, dynamic>? existing}) async {
+    final isEdit = existing != null;
+    final nameCtrl = TextEditingController(text: existing?['name']?.toString() ?? '');
+    final barcodeCtrl = TextEditingController(text: existing?['barcode']?.toString() ?? '');
+    final buyCtrl = TextEditingController(text: '${(existing?['buy_price'] as num?)?.round() ?? 0}');
+    final sellCtrl = TextEditingController(text: '${(existing?['sell_price'] as num?)?.round() ?? 0}');
+    final reasonCtrl = TextEditingController();
+
+    String channel = (existing?['stock_channel']?.toString() == 'prb') ? 'prb' : 'general';
+    String category = (existing?['category']?.toString() ?? '');
+    if (category.isEmpty || category == '-') {
+      category = _categories.isNotEmpty ? _categories.first : 'Umum';
+    }
+    String unit = (existing?['unit']?.toString() ?? '');
+    if (unit.isEmpty) {
+      unit = _units.isNotEmpty ? _units.first : 'Strip';
+    }
+    String maker = existing?['maker']?.toString() ?? '';
+    String dosageForm = existing?['dosage_form']?.toString() ?? '';
+    String drugClass = existing?['drug_class']?.toString() ?? '';
+    int? supplierId = existing?['supplier_id'] as int?;
+
+    final catList = {..._categories, category}.where((e) => e.isNotEmpty).toList()..sort();
+    final unitList = {..._units, unit}.where((e) => e.isNotEmpty).toList()..sort();
+    final makerList = {..._makers, if (maker.isNotEmpty) maker}.toList()..sort();
+    final formList = {..._dosageForms, if (dosageForm.isNotEmpty) dosageForm}.toList()..sort();
+    final classList = {..._drugClasses, if (drugClass.isNotEmpty) drugClass}.toList()..sort();
 
     await showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) => AlertDialog(
-          title: const Text('Tambah Obat Baru', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                DropdownButtonFormField<String>(
-                  value: channel,
-                  decoration: const InputDecoration(labelText: 'Jalur Stok', border: OutlineInputBorder(), isDense: true),
-                  items: const [
-                    DropdownMenuItem(value: 'general', child: Text('Stok Umum')),
-                    DropdownMenuItem(value: 'prb', child: Text('Khusus PRB (BPJS)')),
+          title: Text(isEdit ? 'Edit Obat: ${existing['name']}' : 'Tambah Obat Baru', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+          content: SizedBox(
+            width: 440,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DropdownButtonFormField<String>(
+                    value: channel,
+                    decoration: const InputDecoration(labelText: 'Jalur Stok Default', isDense: true),
+                    items: const [
+                      DropdownMenuItem(value: 'general', child: Text('Stok Umum')),
+                      DropdownMenuItem(value: 'prb', child: Text('Khusus PRB (BPJS)')),
+                    ],
+                    onChanged: (v) => setD(() => channel = v ?? 'general'),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: nameCtrl,
+                    decoration: const InputDecoration(labelText: 'Nama Obat *', isDense: true),
+                  ),
+                  if (!isEdit) ...[
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: barcodeCtrl,
+                      decoration: const InputDecoration(labelText: 'Kode / Barcode (Opsional)', isDense: true),
+                    ),
                   ],
-                  onChanged: (v) => setD(() => channel = v ?? 'general'),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: nameCtrl,
-                  decoration: const InputDecoration(labelText: 'Nama Obat *', border: OutlineInputBorder(), isDense: true),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: barcodeCtrl,
-                  decoration: const InputDecoration(labelText: 'Barcode (Opsional)', border: OutlineInputBorder(), isDense: true),
-                ),
-                const SizedBox(height: 10),
-                DropdownButtonFormField<String>(
-                  value: _categories.contains(category) ? category : null,
-                  decoration: const InputDecoration(labelText: 'Kategori *', border: OutlineInputBorder(), isDense: true),
-                  items: _categories.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
-                  onChanged: (v) => setD(() => category = v ?? 'Umum'),
-                ),
-                const SizedBox(height: 10),
-                DropdownButtonFormField<String>(
-                  value: _units.contains(unit) ? unit : null,
-                  decoration: const InputDecoration(labelText: 'Satuan *', border: OutlineInputBorder(), isDense: true),
-                  items: _units.map((u) => DropdownMenuItem(value: u, child: Text(u))).toList(),
-                  onChanged: (v) => setD(() => unit = v ?? 'Pcs'),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: buyCtrl,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Harga Beli (Rp)', border: OutlineInputBorder(), isDense: true),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: sellCtrl,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Harga Jual Eceran *', border: OutlineInputBorder(), isDense: true),
-                ),
-              ],
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<String>(
+                    value: maker.isEmpty ? '' : maker,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'Maker / Pabrikan', isDense: true),
+                    items: [
+                      const DropdownMenuItem(value: '', child: Text('-- Tanpa Maker --')),
+                      ...makerList.map((m) => DropdownMenuItem(value: m, child: Text(m))),
+                    ],
+                    onChanged: (v) => setD(() => maker = v ?? ''),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: DropdownButtonFormField<String>(
+                          value: dosageForm.isEmpty ? '' : dosageForm,
+                          isExpanded: true,
+                          decoration: const InputDecoration(labelText: 'Sediaan', isDense: true),
+                          items: [
+                            const DropdownMenuItem(value: '', child: Text('-')),
+                            ...formList.map((f) => DropdownMenuItem(value: f, child: Text(f))),
+                          ],
+                          onChanged: (v) => setD(() => dosageForm = v ?? ''),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: DropdownButtonFormField<String>(
+                          value: drugClass.isEmpty ? '' : drugClass,
+                          isExpanded: true,
+                          decoration: const InputDecoration(labelText: 'Golongan', isDense: true),
+                          items: [
+                            const DropdownMenuItem(value: '', child: Text('-')),
+                            ...classList.map((c) => DropdownMenuItem(value: c, child: Text(c))),
+                          ],
+                          onChanged: (v) => setD(() => drugClass = v ?? ''),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: DropdownButtonFormField<String>(
+                          value: category,
+                          isExpanded: true,
+                          decoration: const InputDecoration(labelText: 'Kategori *', isDense: true),
+                          items: catList.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
+                          onChanged: (v) => setD(() => category = v ?? category),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: DropdownButtonFormField<String>(
+                          value: unit,
+                          isExpanded: true,
+                          decoration: const InputDecoration(labelText: 'Satuan *', isDense: true),
+                          items: unitList.map((u) => DropdownMenuItem(value: u, child: Text(u))).toList(),
+                          onChanged: (v) => setD(() => unit = v ?? unit),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<int?>(
+                    value: supplierId,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'Distributor', isDense: true),
+                    items: [
+                      const DropdownMenuItem<int?>(value: null, child: Text('-- Tanpa Distributor --')),
+                      ..._suppliers.map((s) => DropdownMenuItem<int?>(value: s['id'] as int, child: Text('${s['name']}'))),
+                    ],
+                    onChanged: (v) => setD(() => supplierId = v),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: buyCtrl,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(labelText: 'Harga Beli', isDense: true),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          controller: sellCtrl,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(labelText: 'Harga Jual *', isDense: true),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (isEdit) ...[
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: reasonCtrl,
+                      decoration: const InputDecoration(labelText: 'Alasan Perubahan Harga (Opsional)', isDense: true),
+                    ),
+                  ],
+                ],
+              ),
             ),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
             FilledButton(
               onPressed: () async {
-                if (nameCtrl.text.trim().isEmpty || sellCtrl.text.trim().isEmpty) return;
-                final res = await ApiClient.post('/drugs', {
-                  'stock_channel': channel,
+                if (nameCtrl.text.trim().isEmpty) return;
+                final body = {
                   'name': nameCtrl.text.trim(),
                   'barcode': barcodeCtrl.text.trim(),
+                  'stock_channel': channel,
                   'category': category,
                   'unit': unit,
+                  'maker': maker,
+                  'dosage_form': dosageForm,
+                  'drug_class': drugClass,
+                  'supplier_id': supplierId,
                   'buy_price': double.tryParse(buyCtrl.text) ?? 0,
                   'sell_price': double.tryParse(sellCtrl.text) ?? 0,
-                });
+                  'price_reason': reasonCtrl.text.trim(),
+                };
+                final res = isEdit
+                    ? await ApiClient.post('/drugs/${existing['id']}/update', body)
+                    : await ApiClient.post('/drugs', body);
                 if (ctx.mounted) Navigator.pop(ctx);
-                _snack(res['message'] ?? 'Selesai', err: res['success'] != true);
-                _loadDrugs();
+                _snack(res['message'] ?? 'Tersimpan', err: res['success'] != true);
+                _loadMetaAndDrugs();
               },
-              child: const Text('Simpan'),
+              child: Text(isEdit ? 'Simpan Perubahan' : 'Simpan Obat'),
             ),
           ],
         ),
@@ -218,60 +333,190 @@ class _MasterDrugsScreenState extends State<MasterDrugsScreen> {
 
   Future<void> _showAddBatchDialog(Map<String, dynamic> drug) async {
     final batchCtrl = TextEditingController();
-    final qtyCtrl = TextEditingController();
+    final edCtrl = TextEditingController(
+      text: DateTime.now().add(const Duration(days: 365)).toIso8601String().substring(0, 10),
+    );
+    final qtyCtrl = TextEditingController(text: '10');
     final buyCtrl = TextEditingController(text: '${(drug['buy_price'] as num?)?.round() ?? 0}');
-    DateTime ed = DateTime.now().add(const Duration(days: 365));
+    String batchChannel = (drug['stock_channel']?.toString() == 'prb') ? 'prb' : 'general';
 
     await showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) => AlertDialog(
           title: Text('+ Batch: ${drug['name']}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<String>(
+                  value: batchChannel,
+                  decoration: const InputDecoration(labelText: 'Jalur Stok Batch *', isDense: true),
+                  items: const [
+                    DropdownMenuItem(value: 'general', child: Text('Stok Umum')),
+                    DropdownMenuItem(value: 'prb', child: Text('Stok PRB (BPJS)')),
+                  ],
+                  onChanged: (v) => setD(() => batchChannel = v ?? 'general'),
+                ),
+                const SizedBox(height: 10),
+                TextField(controller: batchCtrl, decoration: const InputDecoration(labelText: 'Nomor Batch *', isDense: true)),
+                const SizedBox(height: 10),
+                TextField(controller: edCtrl, decoration: const InputDecoration(labelText: 'Expired Date (YYYY-MM-DD) *', isDense: true)),
+                const SizedBox(height: 10),
+                TextField(controller: qtyCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Qty (${drug['unit']}) *', isDense: true)),
+                const SizedBox(height: 10),
+                TextField(controller: buyCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Harga Beli / Satuan *', isDense: true)),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
+            FilledButton(
+              onPressed: () async {
+                if (batchCtrl.text.trim().isEmpty) return;
+                final res = await ApiClient.post('/drugs/${drug['id']}/batches', {
+                  'stock_channel': batchChannel,
+                  'batch_number': batchCtrl.text.trim(),
+                  'expired_date': edCtrl.text.trim(),
+                  'stock_qty': int.tryParse(qtyCtrl.text) ?? 0,
+                  'buy_price': double.tryParse(buyCtrl.text) ?? 0,
+                });
+                if (ctx.mounted) Navigator.pop(ctx);
+                _snack(res['message'] ?? 'Batch ditambahkan', err: res['success'] != true);
+                _loadDrugs();
+              },
+              child: const Text('Simpan Batch'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showTransferChannelDialog(Map<String, dynamic> drug) async {
+    final batches = (drug['batches'] as List<dynamic>? ?? [])
+        .where((b) => ((b['stock_qty'] as num?) ?? 0) > 0)
+        .toList();
+    if (batches.isEmpty) {
+      _snack('Tidak ada batch dengan stok > 0 untuk ditransfer.', err: true);
+      return;
+    }
+
+    int selectedBatchId = batches.first['id'] as int;
+    final qtyCtrl = TextEditingController(text: '1');
+    final reasonCtrl = TextEditingController();
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) {
+          final selBatch = batches.firstWhere((b) => b['id'] == selectedBatchId, orElse: () => batches.first);
+          final fromCh = selBatch['stock_channel'] == 'prb' ? 'PRB' : 'Umum';
+          final toCh = selBatch['stock_channel'] == 'prb' ? 'Umum' : 'PRB';
+          return AlertDialog(
+            title: Text('Transfer Jalur: ${drug['name']}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Pindahkan stok dari jalur $fromCh ke jalur $toCh (tercatat di Kartu Stok).', style: const TextStyle(fontSize: 12)),
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<int>(
+                    value: selectedBatchId,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'Pilih Batch Sumber *', isDense: true),
+                    items: batches.map<DropdownMenuItem<int>>((b) {
+                      final chLbl = b['stock_channel'] == 'prb' ? 'PRB' : 'Umum';
+                      return DropdownMenuItem(
+                        value: b['id'] as int,
+                        child: Text('[$chLbl] ${b['batch_number']} | ED ${b['expired_date']} | Stok: ${b['stock_qty']}', overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
+                      );
+                    }).toList(),
+                    onChanged: (v) => setD(() => selectedBatchId = v ?? selectedBatchId),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: qtyCtrl,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(labelText: 'Qty Transfer (${drug['unit']}) — Maks ${selBatch['stock_qty']} *', isDense: true),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: reasonCtrl,
+                    decoration: const InputDecoration(labelText: 'Alasan Transfer (Opsional)', hintText: 'Contoh: Stok Umum habis', isDense: true),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
+              FilledButton(
+                onPressed: () async {
+                  final qty = int.tryParse(qtyCtrl.text) ?? 0;
+                  if (qty <= 0) return;
+                  final res = await ApiClient.post('/drugs/${drug['id']}/transfer-channel', {
+                    'source_batch_id': selectedBatchId,
+                    'qty': qty,
+                    'reason': reasonCtrl.text.trim(),
+                  });
+                  if (ctx.mounted) Navigator.pop(ctx);
+                  _snack(res['message'] ?? 'Transfer selesai', err: res['success'] != true);
+                  _loadDrugs();
+                },
+                child: Text('Transfer ke $toCh'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _showDeleteDrugDialog(Map<String, dynamic> drug) async {
+    final confirmCtrl = TextEditingController();
+    bool canDelete = false;
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => AlertDialog(
+          title: const Row(
+            children: [
+              Icon(Icons.warning_amber_rounded, color: Colors.red),
+              SizedBox(width: 8),
+              Expanded(child: Text('Konfirmasi Ganda Hapus Obat', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold))),
+            ],
+          ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Text('Anda akan menghapus permanen:\n• ${drug['name']}\n• Sisa Stok: ${drug['total_stock']} ${drug['unit']}', style: const TextStyle(fontSize: 12.5)),
+              const SizedBox(height: 12),
+              const Text('Ketik HAPUS untuk mengonfirmasi:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 6),
               TextField(
-                controller: batchCtrl,
-                decoration: const InputDecoration(labelText: 'Nomor Batch *', border: OutlineInputBorder(), isDense: true),
-              ),
-              const SizedBox(height: 10),
-              OutlinedButton.icon(
-                onPressed: () async {
-                  final p = await showDatePicker(context: ctx, initialDate: ed, firstDate: DateTime.now(), lastDate: DateTime(2040));
-                  if (p != null) setD(() => ed = p);
-                },
-                icon: const Icon(Icons.calendar_today, size: 16),
-                label: Text('ED: ${ed.toIso8601String().substring(0, 10)}'),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: qtyCtrl,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(labelText: 'Qty Masuk (${drug['unit']}) *', border: const OutlineInputBorder(), isDense: true),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: buyCtrl,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Harga Modal (Rp) *', border: OutlineInputBorder(), isDense: true),
+                controller: confirmCtrl,
+                textCapitalization: TextCapitalization.characters,
+                onChanged: (v) => setD(() => canDelete = v.trim().toUpperCase() == 'HAPUS'),
+                decoration: const InputDecoration(hintText: 'Ketik HAPUS', isDense: true),
               ),
             ],
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
             FilledButton(
-              onPressed: () async {
-                final res = await ApiClient.post('/drugs/${drug['id']}/batches', {
-                  'batch_number': batchCtrl.text.trim(),
-                  'expired_date': ed.toIso8601String().substring(0, 10),
-                  'stock_qty': int.tryParse(qtyCtrl.text) ?? 0,
-                  'buy_price': double.tryParse(buyCtrl.text) ?? 0,
-                });
-                if (ctx.mounted) Navigator.pop(ctx);
-                _snack(res['message'] ?? 'Selesai', err: res['success'] != true);
-                _loadDrugs();
-              },
-              child: const Text('Simpan'),
+              style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
+              onPressed: !canDelete
+                  ? null
+                  : () async {
+                      final res = await ApiClient.delete('/drugs/${drug['id']}');
+                      if (ctx.mounted) Navigator.pop(ctx);
+                      _snack(res['message'] ?? 'Obat dihapus', err: res['success'] != true);
+                      _loadDrugs();
+                    },
+              child: const Text('Hapus Permanen'),
             ),
           ],
         ),
@@ -280,70 +525,38 @@ class _MasterDrugsScreenState extends State<MasterDrugsScreen> {
   }
 
   Future<void> _showTierDialog(Map<String, dynamic> drug) async {
-    final labelCtrl = TextEditingController();
-    final minCtrl = TextEditingController();
+    final labelCtrl = TextEditingController(text: 'Grosir');
+    final minQtyCtrl = TextEditingController(text: '10');
     final priceCtrl = TextEditingController();
-    final tiers = (drug['price_tiers'] as List<dynamic>? ?? []);
 
     await showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text('Harga Bertingkat: ${drug['name']}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Eceran (1+): ${formatRp(drug['sell_price'])} / ${drug['unit']}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              ...tiers.map((t) => ListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    title: Text('${t['label']} (≥${t['min_qty']})'),
-                    subtitle: Text('${formatRp(t['price'])} / ${drug['unit']}'),
-                    trailing: IconButton(
-                      icon: const Icon(Icons.delete_outline, color: Colors.red, size: 18),
-                      onPressed: () async {
-                        await ApiClient.post('/drug-tiers/${t['id']}/delete', {});
-                        if (ctx.mounted) Navigator.pop(ctx);
-                        _loadDrugs();
-                      },
-                    ),
-                  )),
-              const Divider(),
-              TextField(
-                controller: labelCtrl,
-                decoration: const InputDecoration(labelText: 'Nama Tingkat (mis: Lusin, Box)', border: OutlineInputBorder(), isDense: true),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: minCtrl,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Minimal Beli (≥2)', border: OutlineInputBorder(), isDense: true),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: priceCtrl,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(labelText: 'Harga / ${drug['unit']}', border: const OutlineInputBorder(), isDense: true),
-              ),
-            ],
-          ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(controller: labelCtrl, decoration: const InputDecoration(labelText: 'Nama Tingkat (Box/Lusin/Grosir)', isDense: true)),
+            const SizedBox(height: 10),
+            TextField(controller: minQtyCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Minimal Qty (>=2)', isDense: true)),
+            const SizedBox(height: 10),
+            TextField(controller: priceCtrl, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Harga / ${drug['unit']}', isDense: true)),
+          ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Tutup')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
           FilledButton(
             onPressed: () async {
               final res = await ApiClient.post('/drugs/${drug['id']}/tiers', {
                 'label': labelCtrl.text.trim(),
-                'min_qty': int.tryParse(minCtrl.text) ?? 2,
+                'min_qty': int.tryParse(minQtyCtrl.text) ?? 2,
                 'price': double.tryParse(priceCtrl.text) ?? 0,
               });
               if (ctx.mounted) Navigator.pop(ctx);
-              _snack(res['message'] ?? 'Tersimpan', err: res['success'] != true);
+              _snack(res['message'] ?? 'Harga tersimpan', err: res['success'] != true);
               _loadDrugs();
             },
-            child: const Text('+ Simpan'),
+            child: const Text('Simpan'),
           ),
         ],
       ),
@@ -353,9 +566,8 @@ class _MasterDrugsScreenState extends State<MasterDrugsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.transparent,
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: _showAddDrugDialog,
+        onPressed: () => _showDrugFormDialog(),
         icon: const Icon(Icons.add),
         label: const Text('Obat Baru'),
       ),
@@ -372,7 +584,7 @@ class _MasterDrugsScreenState extends State<MasterDrugsScreen> {
                         controller: _searchCtrl,
                         onSubmitted: (_) => _loadDrugs(),
                         decoration: InputDecoration(
-                          hintText: 'Cari nama / kode obat...',
+                          hintText: 'Cari nama / maker / kode obat...',
                           prefixIcon: const Icon(Icons.search),
                           isDense: true,
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -474,7 +686,7 @@ class _MasterDrugsScreenState extends State<MasterDrugsScreen> {
                       ? const Center(child: Text('Data obat tidak ditemukan.'))
                       : ListView.separated(
                           controller: _scrollCtrl,
-                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 80),
+                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 88),
                           itemCount: _drugs.length,
                           separatorBuilder: (_, __) => const SizedBox(height: 8),
                           itemBuilder: (_, i) {
@@ -508,23 +720,43 @@ class _MasterDrugsScreenState extends State<MasterDrugsScreen> {
                                           const SizedBox(height: 6),
                                           const Text('Daftar Batch:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                                           ...batches.map((b) => Text(
-                                            '• ${b['batch_number']} | ED: ${b['expired_date']} | Stok: ${b['stock_qty']} ${d['unit']}',
+                                            '• [${b['stock_channel'] == 'prb' ? 'PRB' : 'Umum'}] ${b['batch_number']} | ED: ${b['expired_date']} | Stok: ${b['stock_qty']} ${d['unit']}',
                                             style: const TextStyle(fontSize: 12),
                                           )),
                                         ],
                                         const SizedBox(height: 10),
-                                        Row(
+                                        Wrap(
+                                          spacing: 6,
+                                          runSpacing: 6,
                                           children: [
                                             OutlinedButton.icon(
+                                              onPressed: () => _showDrugFormDialog(existing: d),
+                                              icon: const Icon(Icons.edit_outlined, size: 15),
+                                              label: const Text('Edit', style: TextStyle(fontSize: 12)),
+                                            ),
+                                            OutlinedButton.icon(
                                               onPressed: () => _showAddBatchDialog(d),
-                                              icon: const Icon(Icons.add_box_outlined, size: 16),
+                                              icon: const Icon(Icons.add_box_outlined, size: 15),
                                               label: const Text('+ Batch', style: TextStyle(fontSize: 12)),
                                             ),
-                                            const SizedBox(width: 8),
+                                            OutlinedButton.icon(
+                                              onPressed: () => _showTransferChannelDialog(d),
+                                              icon: const Icon(Icons.swap_horiz_rounded, size: 15),
+                                              label: const Text('Transfer Jalur', style: TextStyle(fontSize: 12)),
+                                            ),
                                             OutlinedButton.icon(
                                               onPressed: () => _showTierDialog(d),
-                                              icon: const Icon(Icons.layers_outlined, size: 16),
+                                              icon: const Icon(Icons.layers_outlined, size: 15),
                                               label: Text('Grosir (${tiers.length})', style: const TextStyle(fontSize: 12)),
+                                            ),
+                                            OutlinedButton.icon(
+                                              style: OutlinedButton.styleFrom(
+                                                foregroundColor: Colors.red.shade400,
+                                                side: BorderSide(color: Colors.red.shade400),
+                                              ),
+                                              onPressed: () => _showDeleteDrugDialog(d),
+                                              icon: const Icon(Icons.delete_outline, size: 15),
+                                              label: const Text('Hapus', style: TextStyle(fontSize: 12)),
                                             ),
                                           ],
                                         ),

@@ -135,6 +135,16 @@ class ApiClient {
     return data;
   }
 
+  static Future<Map<String, dynamic>> delete(String path) async {
+    final res = await http.delete(
+      Uri.parse('$kApiBaseUrl$path'),
+      headers: await _headers(),
+    );
+    final data = jsonDecode(res.body) as Map<String, dynamic>;
+    data['_status'] = res.statusCode;
+    return data;
+  }
+
   static Future<Map<String, dynamic>> postMultipart(
     String path,
     Map<String, String> fields, {

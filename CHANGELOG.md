@@ -4,6 +4,13 @@ Dokumen ini diperbarui otomatis oleh `/usr/local/bin/sync-apotek-github.sh` seti
 
 ---
 
+## 2027-01-02 17:30:01 — Update (ANDROID): lib/main.dart,lib/screens/master_drugs_screen.dart lib/screens/purchase_orders_screen.dart (+1 file lainnya)
+- **Diubah:**
+  - `lib/main.dart`
+  - `lib/screens/master_drugs_screen.dart`
+  - `lib/screens/purchase_orders_screen.dart`
+  - `pubspec.yaml`
+
 ## 2027-01-02 14:00:01 — Update (ANDROID): lib/main.dart,pubspec.yaml
 - **Diubah:**
   - `lib/main.dart`
