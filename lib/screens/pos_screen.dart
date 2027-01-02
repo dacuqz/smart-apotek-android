@@ -419,8 +419,6 @@ class _PosScreenState extends State<PosScreen> {
                   decoration: InputDecoration(
                     hintText: 'Cari obat (${_requiredChannel == 'prb' ? 'Jalur PRB' : 'Jalur Umum'})...',
                     prefixIcon: const Icon(Icons.search),
-                    filled: true,
-                    fillColor: Colors.white,
                     isDense: true,
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                   ),

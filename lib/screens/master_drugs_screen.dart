@@ -374,8 +374,6 @@ class _MasterDrugsScreenState extends State<MasterDrugsScreen> {
                         decoration: InputDecoration(
                           hintText: 'Cari nama / kode obat...',
                           prefixIcon: const Icon(Icons.search),
-                          filled: true,
-                          fillColor: Colors.white,
                           isDense: true,
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         ),
@@ -445,9 +443,9 @@ class _MasterDrugsScreenState extends State<MasterDrugsScreen> {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                color: const Color(0xFFF0FDFA),
+                color: Theme.of(context).colorScheme.primary.withOpacity(0.12),
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFF99F6E4)),
+                border: Border.all(color: Theme.of(context).colorScheme.primary.withOpacity(0.32)),
               ),
               child: Wrap(
                 alignment: WrapAlignment.spaceBetween,
@@ -457,11 +455,11 @@ class _MasterDrugsScreenState extends State<MasterDrugsScreen> {
                 children: [
                   Text(
                     'Total: ${_summary['total_all'] ?? _drugs.length} Obat (Umum: ${_summary['total_general'] ?? '-'} | PRB: ${_summary['total_prb'] ?? '-'})',
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F766E)),
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary),
                   ),
                   Text(
                     'Tampil: ${_drugs.length}',
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.teal.shade800),
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.secondary),
                   ),
                 ],
               ),

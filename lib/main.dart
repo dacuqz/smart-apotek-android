@@ -14,6 +14,7 @@ import 'screens/patients_screen.dart';
 import 'screens/purchase_orders_screen.dart';
 import 'screens/ai_assistant_screen.dart';
 import 'services/app_update_service.dart';
+import 'theme/app_theme.dart';
 
 const String kApiBaseUrl = 'https://apotek.maranatha.my.id/api';
 const String kFallbackLogoAsset = 'assets/images/logo_maranatha.png';
@@ -73,7 +74,9 @@ class AppLogo extends StatelessWidget {
   }
 }
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await AppThemeController.instance.init(kApiBaseUrl);
   runApp(const ApotekApp());
 }
 
@@ -82,74 +85,16 @@ class ApotekApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Maranatha POS',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF0891B2),
-          primary: const Color(0xFF0891B2),
-          secondary: const Color(0xFF059669),
-          surface: Colors.white,
-          brightness: Brightness.light,
-        ),
-        scaffoldBackgroundColor: const Color(0xFFF8FAFC),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Colors.white,
-          foregroundColor: Color(0xFF0F172A),
-          surfaceTintColor: Colors.transparent,
-          elevation: 0,
-          scrolledUnderElevation: 0.5,
-          shape: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
-        ),
-        cardTheme: CardThemeData(
-          color: Colors.white,
-          elevation: 0,
-          surfaceTintColor: Colors.transparent,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: const BorderSide(color: Color(0xFFE2E8F0)),
-          ),
-        ),
-        inputDecorationTheme: InputDecorationTheme(
-          filled: true,
-          fillColor: Colors.white,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-            borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-            borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-            borderSide: const BorderSide(color: Color(0xFF0891B2), width: 1.5),
-          ),
-        ),
-        filledButtonTheme: FilledButtonThemeData(
-          style: FilledButton.styleFrom(
-            minimumSize: const Size(48, 48),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          ),
-        ),
-        elevatedButtonTheme: ElevatedButtonThemeData(
-          style: ElevatedButton.styleFrom(
-            minimumSize: const Size(48, 48),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          ),
-        ),
-        navigationRailTheme: const NavigationRailThemeData(
-          backgroundColor: Colors.white,
-          indicatorColor: Color(0xFFE0F2FE),
-          selectedIconTheme: IconThemeData(color: Color(0xFF0891B2)),
-          selectedLabelTextStyle: TextStyle(color: Color(0xFF0891B2), fontWeight: FontWeight.w600),
-          unselectedIconTheme: IconThemeData(color: Color(0xFF64748B)),
-          unselectedLabelTextStyle: TextStyle(color: Color(0xFF475569)),
-        ),
-      ),
-      home: const AuthGate(),
+    return AnimatedBuilder(
+      animation: AppThemeController.instance,
+      builder: (context, _) {
+        return MaterialApp(
+          title: 'Maranatha POS',
+          debugShowCheckedModeBanner: false,
+          theme: AppThemeController.instance.buildThemeData(),
+          home: const AuthGate(),
+        );
+      },
     );
   }
 }
@@ -245,6 +190,9 @@ class _AuthGateState extends State<AuthGate> {
         final res = await ApiClient.get('/me');
         if (res['_status'] == 200 && res['success'] == true) {
           final u = res['user'] as Map<String, dynamic>;
+          await AppThemeController.instance.setActiveUser(
+            (u['email'] ?? u['id'] ?? u['name'])?.toString(),
+          );
           setState(() {
             _loggedIn = true;
             _userName = u['name'] ?? '';
@@ -268,6 +216,9 @@ class _AuthGateState extends State<AuthGate> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('auth_token', token);
     await prefs.setString('pharmacy_name', (user['pharmacy_name'] ?? 'Apotek Maranatha').toString());
+    await AppThemeController.instance.setActiveUser(
+      (user['email'] ?? user['id'] ?? user['name'])?.toString(),
+    );
     setState(() {
       _loggedIn = true;
       _userName = user['name'] ?? '';
@@ -288,6 +239,7 @@ class _AuthGateState extends State<AuthGate> {
     } catch (_) {}
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('auth_token');
+    await AppThemeController.instance.setActiveUser(null);
     setState(() => _loggedIn = false);
   }
 
@@ -356,91 +308,138 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final meta = AppThemeController.instance.meta;
+
     return Scaffold(
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: Card(
-              elevation: 2,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-              child: Padding(
-                padding: const EdgeInsets.all(28),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFCCFBF1),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: const AppLogo(size: 56),
-                    ),
-                    const SizedBox(height: 16),
-                    const Text(
-                      'Apotek Maranatha',
-                      style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Masuk dengan akun aplikasi apotek',
-                      style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
-                    ),
-                    const SizedBox(height: 24),
-                    if (_error != null) ...[
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.red.shade50,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: Colors.red.shade200),
-                        ),
-                        child: Text(_error!, style: TextStyle(color: Colors.red.shade800, fontSize: 13)),
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-                    TextField(
-                      controller: _emailCtrl,
-                      keyboardType: TextInputType.emailAddress,
-                      decoration: const InputDecoration(
-                        labelText: 'Email',
-                        prefixIcon: Icon(Icons.email_outlined),
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    TextField(
-                      controller: _passCtrl,
-                      obscureText: _obscure,
-                      onSubmitted: (_) => _submit(),
-                      decoration: InputDecoration(
-                        labelText: 'Password',
-                        prefixIcon: const Icon(Icons.lock_outline),
-                        border: const OutlineInputBorder(),
-                        suffixIcon: IconButton(
-                          icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
-                          onPressed: () => setState(() => _obscure = !_obscure),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 22),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 48,
-                      child: FilledButton(
-                        onPressed: _busy ? null : _submit,
-                        child: _busy
-                            ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                            : const Text('Masuk', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
-                      ),
-                    ),
+      body: Container(
+        decoration: isDark
+            ? BoxDecoration(
+                gradient: RadialGradient(
+                  center: const Alignment(-0.7, -0.8),
+                  radius: 1.4,
+                  colors: [
+                    meta.accent.withOpacity(0.24),
+                    meta.bg,
                   ],
                 ),
+              )
+            : null,
+        child: SafeArea(
+          child: Stack(
+            children: [
+              Positioned(
+                top: 8,
+                right: 12,
+                child: IconButton(
+                  tooltip: 'Ganti Tema',
+                  icon: Icon(Icons.palette_outlined, color: cs.onSurface.withOpacity(0.75)),
+                  onPressed: () => AppThemeController.showThemePicker(context),
+                ),
               ),
-            ),
+              Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(24),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 420),
+                    child: Card(
+                      elevation: isDark ? 0 : 2,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                        side: BorderSide(
+                          color: isDark ? Colors.white.withOpacity(0.14) : cs.outline.withOpacity(0.25),
+                        ),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(28),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: isDark ? Colors.white : meta.accent.withOpacity(0.14),
+                                borderRadius: BorderRadius.circular(16),
+                                boxShadow: isDark
+                                    ? [BoxShadow(color: meta.accent.withOpacity(0.35), blurRadius: 18, offset: const Offset(0, 6))]
+                                    : null,
+                              ),
+                              child: const AppLogo(size: 56),
+                            ),
+                            const SizedBox(height: 16),
+                            const Text(
+                              'Apotek Maranatha',
+                              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Masuk dengan akun aplikasi apotek',
+                              style: TextStyle(fontSize: 13, color: cs.onSurface.withOpacity(0.65)),
+                            ),
+                            const SizedBox(height: 24),
+                            if (_error != null) ...[
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: isDark ? const Color(0x28F43F5E) : Colors.red.shade50,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: isDark ? const Color(0x66FB7185) : Colors.red.shade200,
+                                  ),
+                                ),
+                                child: Text(
+                                  _error!,
+                                  style: TextStyle(
+                                    color: isDark ? const Color(0xFFFDA4AF) : Colors.red.shade800,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                            ],
+                            TextField(
+                              controller: _emailCtrl,
+                              keyboardType: TextInputType.emailAddress,
+                              decoration: const InputDecoration(
+                                labelText: 'Email',
+                                prefixIcon: Icon(Icons.email_outlined),
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            TextField(
+                              controller: _passCtrl,
+                              obscureText: _obscure,
+                              onSubmitted: (_) => _submit(),
+                              decoration: InputDecoration(
+                                labelText: 'Password',
+                                prefixIcon: const Icon(Icons.lock_outline),
+                                suffixIcon: IconButton(
+                                  icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
+                                  onPressed: () => setState(() => _obscure = !_obscure),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 22),
+                            SizedBox(
+                              width: double.infinity,
+                              height: 48,
+                              child: FilledButton(
+                                onPressed: _busy ? null : _submit,
+                                child: _busy
+                                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                                    : const Text('Masuk', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -619,7 +618,7 @@ class _MainShellState extends State<MainShell> {
                 color: Colors.white,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.camera_alt_rounded, size: 12, color: Color(0xFF0F766E)),
+              child: Icon(Icons.camera_alt_rounded, size: 12, color: Theme.of(context).colorScheme.primary),
             ),
           ),
         ],
@@ -641,7 +640,7 @@ class _MainShellState extends State<MainShell> {
           child: ClipRRect(
             borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
             child: Material(
-              color: const Color(0xFFF1F5F9),
+              color: Theme.of(ctx).scaffoldBackgroundColor,
               child: Column(
                 children: [
                   Container(
@@ -693,6 +692,9 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     final isTablet = MediaQuery.of(context).size.width >= 768;
+    final cs = Theme.of(context).colorScheme;
+    final appBarFg = Theme.of(context).appBarTheme.foregroundColor ?? cs.onSurface;
+    final themeMeta = AppThemeController.instance.meta;
 
     return Scaffold(
       appBar: AppBar(
@@ -700,10 +702,18 @@ class _MainShellState extends State<MainShell> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(_menus[_selectedIndex].label, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-            Text('${widget.pharmacyName} • ${widget.userName} (${widget.userRole})', style: const TextStyle(fontSize: 11, color: Colors.white70)),
+            Text(
+              '${widget.pharmacyName} • ${widget.userName} (${widget.userRole})',
+              style: TextStyle(fontSize: 11, color: appBarFg.withOpacity(0.72)),
+            ),
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: 'Ganti Tema',
+            icon: const Icon(Icons.palette_outlined),
+            onPressed: () => AppThemeController.showThemePicker(context),
+          ),
           IconButton(
             tooltip: 'MIRA AI Assistant',
             icon: const Icon(Icons.smart_toy_rounded),
@@ -738,7 +748,13 @@ class _MainShellState extends State<MainShell> {
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(20),
-                      color: const Color(0xFF0F766E),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [themeMeta.accent, themeMeta.isDark ? themeMeta.card : themeMeta.accent2],
+                        ),
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -799,6 +815,21 @@ class _MainShellState extends State<MainShell> {
                         },
                       ),
                     ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: Icon(Icons.palette_outlined, color: cs.primary),
+                      title: const Text('Ganti Tema'),
+                      subtitle: Text(
+                        AppThemeController.instance.selectedPref == 'auto'
+                            ? 'Otomatis (${themeMeta.label})'
+                            : themeMeta.label,
+                        style: const TextStyle(fontSize: 11.5),
+                      ),
+                      onTap: () {
+                        Navigator.pop(context);
+                        AppThemeController.showThemePicker(context);
+                      },
+                    ),
                   ],
                 ),
               ),
@@ -812,7 +843,6 @@ class _MainShellState extends State<MainShell> {
                       selectedIndex: _selectedIndex,
                       onDestinationSelected: (i) => setState(() => _selectedIndex = i),
                       labelType: NavigationRailLabelType.all,
-                      backgroundColor: Colors.white,
                       destinations: _menus
                           .map((m) => NavigationRailDestination(icon: Icon(m.icon), label: Text(m.label)))
                           .toList(),
@@ -1092,8 +1122,6 @@ class _StockOpnameScreenState extends State<StockOpnameScreen> {
                 onSubmitted: _lookupDrug,
                 decoration: InputDecoration(
                   hintText: 'Atau ketik kode / nama obat...',
-                  filled: true,
-                  fillColor: Colors.white,
                   isDense: true,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 ),
@@ -1170,17 +1198,17 @@ class _StockOpnameScreenState extends State<StockOpnameScreen> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF0FDFA),
+                      color: Theme.of(context).colorScheme.primary.withOpacity(0.12),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFF99F6E4)),
+                      border: Border.all(color: Theme.of(context).colorScheme.primary.withOpacity(0.35)),
                     ),
                     child: Column(
                       children: [
-                        const Text('STOK INVENTORY SAAT INI', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF115E59))),
+                        Text('STOK INVENTORY SAAT INI', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.secondary)),
                         const SizedBox(height: 4),
                         Text(
                           '${_selectedDrug!['total_stock']} ${_selectedDrug!['unit']}',
-                          style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: Color(0xFF0F766E)),
+                          style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: Theme.of(context).colorScheme.primary),
                         ),
                       ],
                     ),
@@ -1219,9 +1247,9 @@ class _StockOpnameScreenState extends State<StockOpnameScreen> {
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: Colors.amber.shade50,
+                        color: Colors.amber.withOpacity(0.14),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: Colors.amber.shade200),
+                        border: Border.all(color: Colors.amber.withOpacity(0.45)),
                       ),
                       child: const Text(
                         'Obat ini belum memiliki batch (stok 0). Jika perlu penyesuaian, batch opname akan dibuat otomatis.',
@@ -1285,7 +1313,7 @@ class _StockOpnameScreenState extends State<StockOpnameScreen> {
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       decoration: BoxDecoration(
-                        color: Colors.grey.shade100,
+                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Row(

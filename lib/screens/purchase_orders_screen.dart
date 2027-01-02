@@ -257,7 +257,7 @@ class _PurchaseOrdersScreenState extends State<PurchaseOrdersScreen> {
                   ],
                   const Divider(height: 20),
                   ...itemForms.map((f) => Card(
-                        color: Colors.grey.shade50,
+                        color: Theme.of(ctx).colorScheme.surfaceContainerHighest,
                         margin: const EdgeInsets.only(bottom: 8),
                         child: Padding(
                           padding: const EdgeInsets.all(8),

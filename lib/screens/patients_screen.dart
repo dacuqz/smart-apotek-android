@@ -133,8 +133,6 @@ class _PatientsScreenState extends State<PatientsScreen> {
                   decoration: InputDecoration(
                     hintText: 'Cari nama / WA / alamat pasien...',
                     prefixIcon: const Icon(Icons.search),
-                    filled: true,
-                    fillColor: Colors.white,
                     isDense: true,
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                   ),
@@ -184,10 +182,10 @@ class _PatientsScreenState extends State<PatientsScreen> {
                               margin: EdgeInsets.zero,
                               child: ListTile(
                                 leading: CircleAvatar(
-                                  backgroundColor: const Color(0xFFCCFBF1),
+                                  backgroundColor: Theme.of(context).colorScheme.primary.withOpacity(0.16),
                                   child: Text(
                                     (p['name']?.toString().isNotEmpty == true) ? p['name'][0].toUpperCase() : 'P',
-                                    style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF0F766E)),
+                                    style: TextStyle(fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary),
                                   ),
                                 ),
                                 title: Text(p['name'] ?? '-', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),

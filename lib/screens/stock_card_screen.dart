@@ -92,8 +92,6 @@ class _StockCardScreenState extends State<StockCardScreen> {
                       decoration: InputDecoration(
                         hintText: 'Cari obat untuk kartu stok...',
                         prefixIcon: const Icon(Icons.search),
-                        filled: true,
-                        fillColor: Colors.white,
                         isDense: true,
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                       ),
@@ -145,7 +143,7 @@ class _StockCardScreenState extends State<StockCardScreen> {
                                     },
                                     children: [
                                       TableRow(
-                                        decoration: BoxDecoration(color: Colors.grey.shade100),
+                                        decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest),
                                         children: const [
                                           Padding(padding: EdgeInsets.all(4), child: Text('Tgl', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11), textAlign: TextAlign.center)),
                                           Padding(padding: EdgeInsets.all(4), child: Text('Keterangan', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11), textAlign: TextAlign.center)),

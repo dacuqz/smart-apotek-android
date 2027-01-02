@@ -4,6 +4,19 @@ Dokumen ini diperbarui otomatis oleh `/usr/local/bin/sync-apotek-github.sh` seti
 
 ---
 
+## 2027-01-02 12:07:51 — Update (ANDROID): lib/main.dart,lib/screens/ai_assistant_screen.dart lib/screens/master_drugs_screen.dart (+6 file lainnya)
+- **Ditambahkan:**
+  - `lib/theme/app_theme.dart`
+- **Diubah:**
+  - `lib/main.dart`
+  - `lib/screens/ai_assistant_screen.dart`
+  - `lib/screens/master_drugs_screen.dart`
+  - `lib/screens/patients_screen.dart`
+  - `lib/screens/pos_screen.dart`
+  - `lib/screens/purchase_orders_screen.dart`
+  - `lib/screens/stock_card_screen.dart`
+  - `pubspec.yaml`
+
 ## 2026-12-29 18:59:03 — Sync update web & android: Swiss Clinical UI, Maker/Golongan/Sediaan, Alokasi Stok per Jalur, PO Kemasan & Multi-AI (`f59cfb7`)
 ## 2026-12-18 15:33:46 — feat: add server logo and user avatar upload to main.dart (`420d938`)
 ## 2026-12-18 13:21:37 — feat: apply Maranatha blue-red theme to POS and printer screens (`305618c`)

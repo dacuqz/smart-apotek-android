@@ -119,19 +119,19 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
           maxWidth: MediaQuery.of(context).size.width * 0.78,
         ),
         decoration: BoxDecoration(
-          color: isUser ? const Color(0xFF0F766E) : Colors.white,
+          color: isUser ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(14),
             topRight: const Radius.circular(14),
             bottomLeft: Radius.circular(isUser ? 14 : 2),
             bottomRight: Radius.circular(isUser ? 2 : 14),
           ),
-          border: isUser ? null : Border.all(color: Colors.grey.shade200),
+          border: isUser ? null : Border.all(color: Theme.of(context).colorScheme.outline),
         ),
         child: Text(
           msg.text,
           style: TextStyle(
-            color: isUser ? Colors.white : Colors.black87,
+            color: isUser ? Colors.white : Theme.of(context).colorScheme.onSurface,
             fontSize: 14,
             height: 1.35,
           ),
@@ -148,7 +148,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
         Container(
           width: double.infinity,
           padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
-          color: const Color(0xFFF0FDFA),
+          color: Theme.of(context).colorScheme.primary.withOpacity(0.10),
           child: Row(
             children: [
               Image.asset(
@@ -162,12 +162,12 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'MIRA',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF0F766E),
+                        color: Theme.of(context).colorScheme.primary,
                       ),
                     ),
                     Text(
@@ -176,7 +176,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                           : 'Asisten AI Apotek Maranatha',
                       style: TextStyle(
                         fontSize: 12,
-                        color: Colors.grey.shade600,
+                        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.68),
                       ),
                     ),
                   ],
@@ -255,8 +255,8 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
         Container(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
           decoration: BoxDecoration(
-            color: Colors.white,
-            border: Border(top: BorderSide(color: Colors.grey.shade200)),
+            color: Theme.of(context).colorScheme.surface,
+            border: Border(top: BorderSide(color: Theme.of(context).colorScheme.outline)),
           ),
           child: SafeArea(
             top: false,
@@ -271,7 +271,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                     decoration: InputDecoration(
                       hintText: 'Tanya MIRA...',
                       filled: true,
-                      fillColor: const Color(0xFFF1F5F9),
+                      fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                       isDense: true,
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 14,
