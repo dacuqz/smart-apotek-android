@@ -1,0 +1,36 @@
+name: Auto GitHub Releases
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish-releases:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository with full tags
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Create GitHub Releases for all version tags
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for tag in $(git tag -l 'v*' --sort=v:refname); do
+            if gh release view "$tag" >/dev/null 2>&1; then
+              echo "Release $tag already exists, skipping."
+            else
+              title=$(git tag -l --format='%(contents:subject)' "$tag")
+              body=$(git tag -l --format='%(contents:body)' "$tag")
+              [ -z "$title" ] && title="Release $tag"
+              [ -z "$body" ] && body="Rilis versi $tag."
+              echo "Creating release $tag: $title"
+              gh release create "$tag" --title "$tag — $title" --notes "$body"
+            fi
+          done
