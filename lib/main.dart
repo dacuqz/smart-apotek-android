@@ -16,7 +16,7 @@ import 'screens/ai_assistant_screen.dart';
 import 'services/app_update_service.dart';
 import 'theme/app_theme.dart';
 
-const String kApiBaseUrl = 'https://apotek.maranatha.my.id/api';
+const String kApiBaseUrl = 'https://apotek.maranatha.id/api';
 const String kFallbackLogoAsset = 'assets/images/logo_maranatha.png';
 
 /// Cache-busting timestamp so logo updates are picked up immediately.
