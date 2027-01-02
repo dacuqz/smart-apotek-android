@@ -191,7 +191,7 @@ class _AuthGateState extends State<AuthGate> {
         if (res['_status'] == 200 && res['success'] == true) {
           final u = res['user'] as Map<String, dynamic>;
           await AppThemeController.instance.setActiveUser(
-            (u['email'] ?? u['id'] ?? u['name'])?.toString(),
+            (u['username'] ?? u['email'] ?? u['id'] ?? u['name'])?.toString(),
           );
           setState(() {
             _loggedIn = true;
@@ -217,7 +217,7 @@ class _AuthGateState extends State<AuthGate> {
     await prefs.setString('auth_token', token);
     await prefs.setString('pharmacy_name', (user['pharmacy_name'] ?? 'Apotek Maranatha').toString());
     await AppThemeController.instance.setActiveUser(
-      (user['email'] ?? user['id'] ?? user['name'])?.toString(),
+      (user['username'] ?? user['email'] ?? user['id'] ?? user['name'])?.toString(),
     );
     setState(() {
       _loggedIn = true;
@@ -274,7 +274,7 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _emailCtrl = TextEditingController();
+  final _usernameCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
   bool _busy = false;
   bool _obscure = true;
@@ -287,7 +287,7 @@ class _LoginScreenState extends State<LoginScreen> {
     });
     try {
       final res = await ApiClient.post('/login', {
-        'email': _emailCtrl.text.trim(),
+        'username': _usernameCtrl.text.trim(),
         'password': _passCtrl.text,
         'device_name': 'android-flutter',
       });
@@ -400,11 +400,13 @@ class _LoginScreenState extends State<LoginScreen> {
                               const SizedBox(height: 16),
                             ],
                             TextField(
-                              controller: _emailCtrl,
-                              keyboardType: TextInputType.emailAddress,
+                              controller: _usernameCtrl,
+                              keyboardType: TextInputType.text,
+                              textInputAction: TextInputAction.next,
                               decoration: const InputDecoration(
-                                labelText: 'Email',
-                                prefixIcon: Icon(Icons.email_outlined),
+                                labelText: 'Username',
+                                hintText: 'Masukkan username',
+                                prefixIcon: Icon(Icons.person_outline_rounded),
                               ),
                             ),
                             const SizedBox(height: 14),
